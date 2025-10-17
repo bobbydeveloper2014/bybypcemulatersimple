@@ -1,0 +1,69 @@
+mode is 1
+
+# RAM động 256 MB
+RAM = [0x01010202, 0x10000000, 0x30000000] # bạn có thể mở rộng
+RAM_size = len(RAM)
+
+# CPU registers
+regs = [0,1,2,0,0,0,0,0]  # NUM_REGS = 8
+pc = 0
+
+# GPU
+gpu_shader = [0,0,0,0]
+gpu_fb = [0]*16
+
+# AI neurons
+num_neurons = 5
+neurons_potential = [0.0]*num_neurons
+neurons_threshold = [1.0]*num_neurons
+neurons_spike = [false]*num_neurons
+
+# Synapses
+synapses_pre = [0,1,2,3]
+synapses_post = [1,2,3,4]
+synapses_weight = [0.5]*4
+num_synapses = 4
+
+# Radio bus
+radioBus = [0.0]*1024
+radioLen = 0
+
+# Python-style loop ngoài
+for i in range(0,3):
+
+    instr = RAM[i]
+
+    # Nim-style if/elif/else bên trong
+    if instr >> 24 == 0x01:
+        regs[0] = regs[1] + regs[2]
+    elif instr >> 24 == 0x02:
+        regs[0] = regs[1] - regs[2]
+    elif instr >> 24 == 0x10:
+        radioBus[radioLen] = sin(float(regs[0]))
+        radioLen = radioLen + 1
+    elif instr >> 24 == 0x11:
+        if radioLen > 0:
+            radioLen = radioLen - 1
+            regs[0] = int(radioBus[radioLen])
+    elif instr >> 24 == 0x20 or instr >> 24 == 0x21:
+        # GPU execute
+        if instr >> 24 == 0x20:
+            gpu_shader[0] = gpu_shader[1] + gpu_shader[2]
+        else:
+            gpu_fb[0] = gpu_shader[0]
+    elif instr >> 24 == 0x30:
+        # AI step
+        for s in range(0,num_synapses):
+            neurons_potential[synapses_post[s]] = neurons_potential[synapses_post[s]] + (neurons_spike[synapses_pre[s]] ? synapses_weight[s] : 0.0)
+        for n in range(0,num_neurons):
+            neurons_spike[n] = neurons_potential[n] >= neurons_threshold[n]
+            if neurons_spike[n]:
+                neurons_potential[n] = 0.0
+    else:
+        discard
+
+# Kết quả
+print "CPU regs0=", regs[0]
+print "GPU fb0=", gpu_fb[0]
+for n in range(0,num_neurons):
+    print "Neuron", n, "spike=", neurons_spike[n]
